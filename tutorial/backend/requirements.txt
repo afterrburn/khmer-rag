@@ -1,0 +1,22 @@
+# Tutorial backend — no LlamaIndex dependencies
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic-settings>=2.0.0
+python-multipart>=0.0.9
+
+# Database
+psycopg2-binary>=2.9.0
+
+# Khmer NLP
+khmer-nltk>=1.6
+
+# Embeddings
+sentence-transformers>=3.0.0
+
+# PDF loading
+pymupdf>=1.24.0
+
+# LLM providers (install the one you need)
+google-genai>=1.0.0
+anthropic>=0.40.0
+openai>=1.50.0
