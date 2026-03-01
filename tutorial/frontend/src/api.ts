@@ -77,6 +77,22 @@ export async function deleteDocument(id: number): Promise<void> {
   }
 }
 
+export interface ChunkInfo {
+  id: number;
+  text: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export async function fetchDocumentChunks(docId: number): Promise<ChunkInfo[]> {
+  const res = await fetch(`${BASE_URL}/api/documents/${docId}/chunks`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || "Failed to fetch chunks");
+  }
+  return res.json();
+}
+
 export async function queryRag(query: string): Promise<QueryResponse> {
   const res = await fetch(`${BASE_URL}/api/query`, {
     method: "POST",

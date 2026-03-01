@@ -3,7 +3,8 @@
 from db import get_connection
 from fastapi import APIRouter, HTTPException
 
-from api.schemas import DocumentInfo, DocumentToggleRequest
+from api.schemas import ChunkInfo, DocumentInfo, DocumentToggleRequest
+from pipeline.store import get_chunks_by_document
 
 router = APIRouter()
 
@@ -64,6 +65,25 @@ def toggle_document(doc_id: int, body: DocumentToggleRequest):
             )
     finally:
         conn.close()
+
+
+@router.get("/api/documents/{doc_id}/chunks", response_model=list[ChunkInfo])
+def list_document_chunks(doc_id: int):
+    """Return all chunks for a document."""
+    chunks = get_chunks_by_document(doc_id)
+    if not chunks:
+        # Verify the document exists
+        conn = get_connection()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id FROM tutorial_documents WHERE id = %s", (doc_id,)
+                )
+                if not cur.fetchone():
+                    raise HTTPException(status_code=404, detail="Document not found")
+        finally:
+            conn.close()
+    return [ChunkInfo(**c) for c in chunks]
 
 
 @router.delete("/api/documents/{doc_id}")
