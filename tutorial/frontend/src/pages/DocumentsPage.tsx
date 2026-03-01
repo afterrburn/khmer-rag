@@ -1,10 +1,13 @@
 import { useEffect, useState, useCallback } from "react";
 import {
   fetchDocuments,
+  fetchDocumentChunks,
   toggleDocument,
   deleteDocument,
   type Document,
+  type ChunkInfo,
 } from "../api";
+import ChunkViewerModal from "../components/ChunkViewerModal";
 
 const FILE_ICONS: Record<string, { icon: string; color: string; bg: string }> = {
   ".pdf": { icon: "PDF", color: "#c0392b", bg: "#fdf2f2" },
@@ -42,6 +45,9 @@ function DocumentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [togglingId, setTogglingId] = useState<number | null>(null);
+  const [viewingDoc, setViewingDoc] = useState<Document | null>(null);
+  const [chunks, setChunks] = useState<ChunkInfo[]>([]);
+  const [chunksLoading, setChunksLoading] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -90,6 +96,22 @@ function DocumentsPage() {
       );
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const handleView = async (doc: Document) => {
+    setChunksLoading(true);
+    setViewingDoc(doc);
+    try {
+      const data = await fetchDocumentChunks(doc.id);
+      setChunks(data);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to load chunks"
+      );
+      setViewingDoc(null);
+    } finally {
+      setChunksLoading(false);
     }
   };
 
@@ -221,6 +243,17 @@ function DocumentsPage() {
 
                   {/* Actions */}
                   <div className="doc-card-actions">
+                    <button
+                      className="doc-view"
+                      onClick={() => handleView(doc)}
+                      title="View chunks"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    </button>
+
                     <label
                       className={`doc-toggle${isToggling ? " doc-toggle--busy" : ""}`}
                     >
@@ -253,6 +286,17 @@ function DocumentsPage() {
           </div>
         )}
       </div>
+      {/* Chunk viewer modal */}
+      {viewingDoc && !chunksLoading && (
+        <ChunkViewerModal
+          filename={viewingDoc.filename}
+          chunks={chunks}
+          onClose={() => {
+            setViewingDoc(null);
+            setChunks([]);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -74,6 +74,34 @@ def search_dense(query_embedding: list[float], top_k: int = 5) -> list[dict]:
         conn.close()
 
 
+def get_chunks_by_document(document_id: int) -> list[dict]:
+    """Return all chunks for a given document (without embeddings)."""
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, text, metadata, created_at
+                FROM tutorial_chunks
+                WHERE document_id = %s
+                ORDER BY id
+                """,
+                (document_id,),
+            )
+            rows = cur.fetchall()
+            return [
+                {
+                    "id": row[0],
+                    "text": row[1],
+                    "metadata": row[2],
+                    "created_at": row[3],
+                }
+                for row in rows
+            ]
+    finally:
+        conn.close()
+
+
 def search_sparse(query_text: str, top_k: int = 3) -> list[dict]:
     """Keyword search using PostgreSQL tsvector full-text search.
 

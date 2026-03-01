@@ -42,5 +42,12 @@ class DocumentInfo(BaseModel):
     created_at: datetime
 
 
+class ChunkInfo(BaseModel):
+    id: int
+    text: str
+    metadata: dict = {}
+    created_at: datetime
+
+
 class DocumentToggleRequest(BaseModel):
     enabled: bool
